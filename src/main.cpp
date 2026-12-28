@@ -290,6 +290,35 @@ bool containsControlCharacter(const std::string& value) {
     });
 }
 
+// Reports use UTF-8. Reject invalid byte sequences (including overlong
+// encodings, surrogate code points and values beyond U+10FFFF) before
+// interpolating user-supplied channel names or units into JSON/HTML/SARIF.
+bool isValidUtf8(const std::string& value) {
+    for (std::size_t i = 0; i < value.size();) {
+        const auto first = static_cast<unsigned char>(value[i++]);
+        if (first <= 0x7f) continue;
+        std::size_t remaining = 0;
+        unsigned char low = 0x80, high = 0xbf;
+        if (first >= 0xc2 && first <= 0xdf) remaining = 1;
+        else if (first >= 0xe0 && first <= 0xef) {
+            remaining = 2;
+            if (first == 0xe0) low = 0xa0;
+            if (first == 0xed) high = 0x9f;
+        } else if (first >= 0xf0 && first <= 0xf4) {
+            remaining = 3;
+            if (first == 0xf0) low = 0x90;
+            if (first == 0xf4) high = 0x8f;
+        } else return false;
+        if (remaining > value.size() - i) return false;
+        for (std::size_t j = 0; j < remaining; ++j) {
+            const auto byte = static_cast<unsigned char>(value[i++]);
+            if (byte < (j == 0 ? low : 0x80) || byte > (j == 0 ? high : 0xbf))
+                return false;
+        }
+    }
+    return true;
+}
+
 bool readBoundedLine(std::istream& input, std::string& line,
                      std::size_t maximumRowBytes) {
     line.clear();
@@ -343,6 +372,10 @@ std::vector<TelemetryReading> readCsv(std::istream& input,
             if (cells[0].find_first_not_of(" \t") != 0 ||
                 cells[0].find_last_not_of(" \t") != cells[0].size() - 1)
                 throw std::invalid_argument("channel name has surrounding whitespace");
+            if (!isValidUtf8(cells[0]) || !isValidUtf8(cells[6]))
+                throw std::invalid_argument("channel name and unit must be valid UTF-8");
+            if (cells[6].find_first_not_of(" \t") == std::string::npos)
+                throw std::invalid_argument("unit cannot be blank");
             if (containsControlCharacter(cells[0]))
                 throw std::invalid_argument("channel name contains a control character");
             if (containsControlCharacter(cells[6]))
@@ -392,6 +425,9 @@ std::vector<std::string> readRequiredChannelsFile(const std::string& path) {
             throw std::runtime_error("required channels file line " +
                 std::to_string(lineNumber) +
                 ": channel must be nonblank without surrounding whitespace");
+        if (!isValidUtf8(line))
+            throw std::runtime_error("required channels file line " +
+                std::to_string(lineNumber) + ": channel must be valid UTF-8");
         if (containsControlCharacter(line))
             throw std::runtime_error("required channels file line " +
                 std::to_string(lineNumber) +
@@ -460,6 +496,8 @@ TelemetryPolicy readPolicyFile(const std::string& path) {
 
         try {
             if (key == "required_channel") {
+                if (!isValidUtf8(value))
+                    throw std::invalid_argument("required channel must be valid UTF-8");
                 if (containsControlCharacter(value))
                     throw std::invalid_argument(
                         "required channel contains a control character");
@@ -806,6 +844,10 @@ int main(int argc, char* argv[]) {
                 channel.find_first_not_of(" \t") != 0 ||
                 channel.find_last_not_of(" \t") != channel.size() - 1) {
                 std::cerr << "Input error: --require-channel must be a nonblank channel name without surrounding whitespace\n";
+                return 3;
+            }
+            if (!isValidUtf8(channel)) {
+                std::cerr << "Input error: --require-channel must be valid UTF-8\n";
                 return 3;
             }
             if (containsControlCharacter(channel)) {

@@ -107,6 +107,24 @@ The multi-stage build keeps compilers and CMake out of the final image. The
 runtime uses an unprivileged numeric user, accepts every existing CLI option,
 and reports the installed version when started without arguments.
 
+## Portfolio demo: compare two synthetic snapshots
+
+The supplied demo fixtures are entirely fictional. The baseline has four
+healthy channels; the current snapshot includes an out-of-range temperature
+and stale battery measurement.
+
+```bash
+./build/telemetry_guard --csv examples/demo-current.csv \
+  --baseline examples/demo-baseline.csv --html --output demo-report.html --fail-on never
+./build/telemetry_guard --csv examples/demo-current.csv \
+  --baseline examples/demo-baseline.csv --events --fail-on never
+```
+
+Open `demo-report.html` to review the health disposition and channel-level
+diagnostic reasons. The events command emits machine-readable regressions.
+For a real gate, omit `--fail-on never` or set `--fail-on hold`: the process
+returns a nonzero status if HOLD criteria are met.
+
 ## Run the synthetic vehicle health check
 
 ```bash
@@ -122,7 +140,7 @@ field returns exit code 3 with a line number; GO, MONITOR, and HOLD still return
 0, 1, and 2 respectively.
 Channel names must be unique and cannot be blank or padded with whitespace;
 channel names, units, and required-channel policies also cannot contain ASCII
-control characters. Invalid input is rejected before any report or metrics are emitted.
+control characters. Channel names, required channel names, and units must be valid UTF-8 for machine-readable reports, and units must not be blank. Invalid input is rejected before any report or metrics are emitted.
 Policy and required-channel configuration lines are limited to 65,536 bytes,
 and each file accepts at most 10,000 active entries. Oversized configuration is
 rejected before telemetry evaluation or report output.

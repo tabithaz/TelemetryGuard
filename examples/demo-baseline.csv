@@ -1,0 +1,5 @@
+channel,value,warning_min,warning_max,critical_min,critical_max,unit,age_seconds,warning_age_seconds,max_age_seconds
+Temperature,70,-40,85,-55,100,C,1,4,5
+Battery Voltage,28,24,30,22,32,V,1,4,5
+Pressure,250,150,300,125,350,kPa,1,4,5
+Altitude,1800,0,25000,-500,27000,m,0.4,1.5,2
