@@ -478,7 +478,36 @@ The command-line application assigns the most severe applicable state to each ch
 
 The reusable analyzers are intentionally small and dependency-free. This keeps them easy to test in isolation and makes their behavior explicit enough for systems-oriented code review.
 
+## Historical series monitoring
+
+Analyze interleaved historical readings using five existing diagnostics in one
+CLI invocation (sequence loss, timing gaps, flatline duration, spikes and rapid
+change). The bundled example contains synthetic nominal and degraded channels.
+
+```sh
+./build/telemetry_guard --series examples/demo-series.csv --fail-on never
+./build/telemetry_guard --series examples/demo-series.csv --expected-interval 1 --max-rate 10
+```
+
+Input columns: `channel,timestamp_seconds,sequence,value`. Each channel needs
+at least three finite samples with strictly increasing timestamps and sequence
+numbers; different channels can be interleaved. Nonnegative timestamps and
+sequence numbers, and absolute values, are bounded to 10^12. Input is limited to
+100,000 rows, 10,000 channels and 65,536 bytes per line. Use `--series -` for stdin.
+
+The JSON output contains per-channel diagnostic results and an overall
+NOMINAL/DEGRADED status. Defaults are a one-second expected interval, maximum
+rate of 10 units/sec, zero flatline tolerance, three-second maximum flatline,
+and 1% loss threshold. Timing gaps use intervals greater than twice the expected
+interval and a 10% gap-rate threshold; spike detection uses the existing
+median-based detector. Set `--flatline-tolerance`, `--flatline-seconds` and
+`--max-loss-percent` to adapt the thresholds to your signal. The default
+`--fail-on degraded` gives exit 1 for degraded data, 0 for nominal data;
+`--fail-on never` only changes that quality-gate exit behavior. Invalid input
+returns 3 with no partial report. Series mode is independent of the snapshot
+GO/MONITOR/HOLD gate; it is an offline diagnostic, not a safety certification.
+
 ## Next milestones
 
-- Integrate selected diagnostics into a configurable monitoring pipeline
+- Expand the series pipeline to additional independent diagnostics and per-channel policies
 - Emit structured event logs for downstream analysis

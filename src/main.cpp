@@ -692,6 +692,7 @@ void printHelp(std::ostream& output) {
         << "  telemetry_guard [options]\n"
         << "  telemetry_guard --check-policy PATH\n"
         << "  telemetry_guard --validate-input --csv PATH [input options]\n"
+        << "  telemetry_guard --series PATH [series options]\n"
         << "  telemetry_guard --version\n\n"
         << "Input:\n"
         << "  --csv PATH                    Read current telemetry CSV (use - for stdin)\n"
@@ -714,6 +715,10 @@ void printHelp(std::ostream& output) {
         << "  --require-channels-file PATH  Load required channels from a file\n"
         << "  --max-regressions COUNT       Bound regressions versus the baseline\n"
         << "  --margin-drop-percent 0-100   Emit predictive margin regression events\n\n"
+        << "Series options (historical CSV):\n"
+        << "  --expected-interval SECONDS  --max-rate UNITS_PER_SECOND\n"
+        << "  --flatline-tolerance UNITS    --flatline-seconds SECONDS\n"
+        << "  --max-loss-percent 0-100       --fail-on degraded|never\n\n"
         << "Exit codes:\n"
         << "  0  Gate passed or --fail-on never\n"
         << "  1  MONITOR disposition met the configured failure policy\n"
@@ -721,7 +726,10 @@ void printHelp(std::ostream& output) {
         << "  3  Invalid input, policy, option, or output destination\n";
 }
 
+#include "series.hpp"
+
 int main(int argc, char* argv[]) {
+    if (argc >= 2 && std::string(argv[1]) == "--series") return runSeriesMonitor(argc, argv);
     if (argc == 2 && (std::string(argv[1]) == "--help" ||
                       std::string(argv[1]) == "-h")) {
         printHelp(std::cout);

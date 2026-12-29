@@ -201,6 +201,10 @@ add_test(NAME cli_help COMMAND ${CMAKE_COMMAND}
 add_test(NAME csv_report COMMAND ${CMAKE_COMMAND}
     -DTELEMETRY_GUARD=$<TARGET_FILE:telemetry_guard>
     -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/csv_report.cmake)
+add_test(NAME series_monitor COMMAND ${CMAKE_COMMAND}
+    -DTELEMETRY_GUARD=$<TARGET_FILE:telemetry_guard>
+    -DDEMO_SERIES=${CMAKE_CURRENT_SOURCE_DIR}/examples/demo-series.csv
+    -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/series_monitor.cmake)
 add_test(NAME utf8_input COMMAND ${CMAKE_COMMAND}
     -DTELEMETRY_GUARD=$<TARGET_FILE:telemetry_guard>
     -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/utf8_input.cmake)
